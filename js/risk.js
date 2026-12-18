@@ -1,6 +1,7 @@
 import { initNavigation } from './main.js';
 import { loadDataset, getSettings, saveSettings } from './store.js';
-import { analyzeEncounters, formatTimeToCpa, metersToNm } from './cpa-tcpa.js';
+import { analyzeEncounters, analyzePair, formatTimeToCpa, metersToNm } from './cpa-tcpa.js';
+import { createShipMap } from './map.js';
 import { downloadCsv } from './export.js';
 
 const $ = id => document.getElementById(id);
@@ -9,6 +10,10 @@ let dataset = null;
 let encounters = [];
 let settings = getSettings();
 let selectedPair = null;
+let currentEncounter = null;
+let pairMap = null;
+let emptyPlotMessage = 'Pilih dua kapal untuk menghitung jarak CPA/TCPA dan klasifikasi risiko.';
+let emptyPlotCategory = 'Pilih pasangan';
 
 function render() {
   if (!dataset) return;
@@ -26,31 +31,36 @@ function render() {
   $('risk-data-name').textContent = dataset.meta.fileName;
   const filter = $('risk-filter').value;
   const visible = encounters.filter(item => filter === 'all' || item.level === filter);
-  const selected = visible.find(item => `${item.a.id}:${item.b.id}` === selectedPair)
-    || visible.find(item => item.level !== 'safe') || visible[0] || null;
-  selectedPair = selected ? `${selected.a.id}:${selected.b.id}` : null;
   $('risk-rows').innerHTML = visible.length ? visible.map(item => {
     const category = item.level === 'danger' ? 'Bahaya' : item.level === 'warn' ? 'Waspada' : 'Aman';
-    const reason = item.level === 'safe'
-      ? 'CPA/TCPA berada di luar ambang bahaya dan waspada'
-      : item.rawTcpa < 0
-        ? 'Jarak saat ini di bawah ambang CPA; kapal saling menjauh'
-        : item.level === 'danger'
-          ? `CPA < ${settings.cpa.toFixed(1)} NM dan TCPA ≤ ${settings.tcpa} menit`
-          : `CPA < ${(settings.cpa * 2).toFixed(1)} NM dan TCPA ≤ ${(settings.tcpa * 1.5).toFixed(0)} menit`;
+    const reason = riskReason(item);
     const badge = item.level === 'danger' ? 'badge-danger' : item.level === 'warn' ? 'badge-warn' : 'badge-safe';
     const index = encounters.indexOf(item);
-    return `<tr data-encounter-index="${index}" tabindex="0" aria-label="Pilih pasangan ${escapeHtml(item.a.name)} dan ${escapeHtml(item.b.name)}"><td><span class="badge ${badge}">${category}</span></td><td><b>${escapeHtml(item.a.name)}</b><br><span class="muted">${escapeHtml(item.a.id)}</span></td><td><b>${escapeHtml(item.b.name)}</b><br><span class="muted">${escapeHtml(item.b.id)}</span></td><td>${metersToNm(item.distance).toFixed(2)} NM</td><td>${metersToNm(item.cpa).toFixed(2)} NM</td><td>${formatTimeToCpa(item)}</td><td>${reason}</td></tr>`;
+    const active = `${item.a.id}:${item.b.id}` === selectedPair ? ' selected-pair' : '';
+    return `<tr class="${active.trim()}" data-encounter-index="${index}" tabindex="0" aria-label="Pilih pasangan ${escapeHtml(item.a.name)} dan ${escapeHtml(item.b.name)}"><td><span class="badge ${badge}">${category}</span></td><td><b>${escapeHtml(item.a.name)}</b><br><span class="muted">${escapeHtml(item.a.id)}</span></td><td><b>${escapeHtml(item.b.name)}</b><br><span class="muted">${escapeHtml(item.b.id)}</span></td><td>${metersToNm(item.distance).toFixed(2)} NM</td><td>${metersToNm(item.cpa).toFixed(2)} NM</td><td>${formatTimeToCpa(item)}</td><td>${reason}</td></tr>`;
   }).join('') : `<tr><td colspan="7" class="empty-state">${encounters.length ? 'Tidak ada pasangan pada kategori filter ini.' : 'Tidak ada pasangan kapal yang melewati batas risiko saat ini.'}</td></tr>`;
-  drawPrediction(selected);
+  updateSelectedPair();
 }
 
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 
-function drawPrediction(encounter) {
+function riskReason(encounter) {
+  if (encounter.level === 'safe') return 'CPA/TCPA berada di luar ambang bahaya dan waspada';
+  if (encounter.rawTcpa < 0) return 'Jarak saat ini dekat; kapal saling menjauh';
+  return encounter.level === 'danger'
+    ? `CPA < ${settings.cpa.toFixed(1)} NM dan TCPA ≤ ${settings.tcpa} menit`
+    : `CPA < ${(settings.cpa * 2).toFixed(1)} NM dan TCPA ≤ ${(settings.tcpa * 1.5).toFixed(0)} menit`;
+}
+
+function setCategory(label, level = '') {
+  $('plot-category').textContent = label;
+  $('plot-category').className = `dataset-pill ${level ? `plot-${level === 'danger' ? 'danger' : level === 'warn' ? 'warning' : 'safe'}` : ''}`.trim();
+}
+
+function drawPrediction(encounter, emptyMessage = emptyPlotMessage, emptyCategory = emptyPlotCategory) {
   const canvas = $('risk-plot');
   const context = canvas.getContext('2d');
-  const width = canvas.clientWidth;
+  const width = Math.max(canvas.clientWidth, 1);
   const height = 230;
   const ratio = window.devicePixelRatio || 1;
   canvas.width = width * ratio;
@@ -58,19 +68,23 @@ function drawPrediction(encounter) {
   context.scale(ratio, ratio);
   context.clearRect(0, 0, width, height);
   if (!encounter) {
-    $('plot-category').textContent = 'Belum ada pasangan';
-    $('plot-caption').textContent = 'Unggah dataset dengan pasangan kapal dalam radius pemeriksaan untuk melihat prediksi.';
+    setCategory(emptyCategory);
+    $('plot-caption').textContent = emptyMessage;
     return;
   }
   const a = encounter.a;
   const b = encounter.b;
   const meanLatitude = (a.lat + b.lat) / 2 * Math.PI / 180;
   const startB = [(b.lon - a.lon) * Math.cos(meanLatitude) * 111195, (b.lat - a.lat) * 111195];
-  const seconds = encounter.rawTcpa < 0 ? 0 : encounter.tcpa;
+  const cpaSeconds = encounter.rawTcpa < 0 ? 0 : encounter.tcpa;
+  const routeSeconds = cpaSeconds > 0 ? cpaSeconds : settings.tcpa * 60;
   const startA = [0, 0];
-  const endA = [a.velocity[0] * seconds, a.velocity[1] * seconds];
-  const endB = [startB[0] + b.velocity[0] * seconds, startB[1] + b.velocity[1] * seconds];
-  const points = [startA, startB, endA, endB];
+  const routeA = [a.velocity[0] * routeSeconds, a.velocity[1] * routeSeconds];
+  const routeB = [startB[0] + b.velocity[0] * routeSeconds, startB[1] + b.velocity[1] * routeSeconds];
+  const cpaA = [a.velocity[0] * cpaSeconds, a.velocity[1] * cpaSeconds];
+  const cpaB = [startB[0] + b.velocity[0] * cpaSeconds, startB[1] + b.velocity[1] * cpaSeconds];
+  const midpoint = [(cpaA[0] + cpaB[0]) / 2, (cpaA[1] + cpaB[1]) / 2];
+  const points = [startA, startB, routeA, routeB, cpaA, cpaB, midpoint];
   let minX = Math.min(...points.map(point => point[0]));
   let maxX = Math.max(...points.map(point => point[0]));
   let minY = Math.min(...points.map(point => point[1]));
@@ -93,42 +107,119 @@ function drawPrediction(encounter) {
   context.lineTo(width / 2, height - padding);
   context.stroke();
   context.setLineDash([]);
-  [[startA, endA, '#55d5bd'], [startB, endB, '#8bbde0']].forEach(([start, end, color]) => {
+  [[startA, routeA, '#55d5bd'], [startB, routeB, '#8bbde0']].forEach(([start, end, color]) => {
     const from = mapPoint(start);
     const to = mapPoint(end);
     context.strokeStyle = color;
     context.lineWidth = 2;
+    context.setLineDash([6, 4]);
     context.beginPath();
     context.moveTo(from[0], from[1]);
     context.lineTo(to[0], to[1]);
     context.stroke();
-    [from, to].forEach((point, index) => {
+    context.setLineDash([]);
+    [from, to].forEach(point => {
       context.fillStyle = color;
-      context.beginPath();
-      context.arc(point[0], point[1], index ? 5 : 4, 0, Math.PI * 2);
-      context.fill();
+      context.beginPath(); context.arc(point[0], point[1], 4, 0, Math.PI * 2); context.fill();
     });
   });
-  $('plot-category').textContent = encounter.level === 'danger' ? 'BAHAYA' : encounter.level === 'warn' ? 'WASPADA' : 'AMAN';
-  $('plot-category').className = `dataset-pill ${encounter.level === 'danger' ? 'plot-danger' : encounter.level === 'warn' ? 'plot-warning' : 'plot-safe'}`;
-  $('plot-caption').textContent = `${a.name} ↔ ${b.name} · CPA ${metersToNm(encounter.cpa).toFixed(2)} NM · TCPA ${formatTimeToCpa(encounter)}. Diagram lokal berskala relatif; titik ujung menunjukkan posisi pada waktu CPA.`;
+  const cpaPointA = mapPoint(cpaA);
+  const cpaPointB = mapPoint(cpaB);
+  context.strokeStyle = '#f2bb59';
+  context.lineWidth = 1.5;
+  context.setLineDash([3, 4]);
+  context.beginPath(); context.moveTo(cpaPointA[0], cpaPointA[1]); context.lineTo(cpaPointB[0], cpaPointB[1]); context.stroke();
+  context.setLineDash([]);
+  [cpaPointA, cpaPointB].forEach((point, index) => {
+    context.fillStyle = index ? '#8bbde0' : '#55d5bd';
+    context.strokeStyle = '#ffffff';
+    context.lineWidth = 1.5;
+    context.beginPath(); context.arc(point[0], point[1], 5, 0, Math.PI * 2); context.fill(); context.stroke();
+  });
+  const middlePoint = mapPoint(midpoint);
+  context.fillStyle = '#f2bb59';
+  context.strokeStyle = '#fff4d2';
+  context.lineWidth = 1.5;
+  context.beginPath(); context.arc(middlePoint[0], middlePoint[1], 6, 0, Math.PI * 2); context.fill(); context.stroke();
+  context.fillStyle = '#ffe096';
+  context.font = 'bold 10px DM Sans';
+  context.fillText('CPA', middlePoint[0] + 8, middlePoint[1] - 8);
+}
+
+function updateSelectedPair() {
+  if (!dataset || !pairMap) {
+    currentEncounter = null;
+    emptyPlotMessage = 'Unggah dataset AIS untuk memilih dua kapal dan menjalankan analisis.';
+    emptyPlotCategory = 'Belum ada dataset';
+    drawPrediction(null);
+    return;
+  }
+  const idA = $('pair-ship-a').value;
+  const idB = $('pair-ship-b').value;
+  const a = dataset.ships.find(ship => ship.id === idA);
+  const b = dataset.ships.find(ship => ship.id === idB);
+  if (!a || !b || a.id === b.id) {
+    currentEncounter = null;
+    selectedPair = null;
+    pairMap.render([], [], {});
+    emptyPlotMessage = a && b ? 'Pilih dua kapal yang berbeda untuk menghitung jalur.' : 'Pilih dua kapal dari dataset aktif.';
+    emptyPlotCategory = a && b ? 'Pilih kapal berbeda' : 'Pilih pasangan';
+    drawPrediction(null);
+    return;
+  }
+  selectedPair = `${a.id}:${b.id}`;
+  currentEncounter = analyzePair(a, b, settings);
+  pairMap.render([a, b], [], { fit: true });
+  if (!currentEncounter) {
+    pairMap.showEncounterProjection(null);
+    emptyPlotMessage = 'CPA/TCPA tidak dapat dihitung karena salah satu kapal tidak memiliki data gerak (SOG/COG) yang valid.';
+    emptyPlotCategory = 'Vektor tidak tersedia';
+    drawPrediction(null);
+  } else {
+    pairMap.showEncounterProjection(currentEncounter, settings.tcpa * 60);
+    const category = currentEncounter.level === 'danger' ? 'BAHAYA' : currentEncounter.level === 'warn' ? 'WASPADA' : 'AMAN';
+    setCategory(category, currentEncounter.level);
+    const directionNote = currentEncounter.rawTcpa < 0
+      ? 'Kapal saling menjauh; titik CPA menunjukkan jarak terdekat saat ini.'
+      : `Waktu menuju CPA ${formatTimeToCpa(currentEncounter)}.`;
+    $('plot-caption').textContent = `${a.name} ↔ ${b.name} · ${category}: jarak sekarang ${metersToNm(currentEncounter.distance).toFixed(2)} NM, CPA ${metersToNm(currentEncounter.cpa).toFixed(2)} NM, TCPA ${formatTimeToCpa(currentEncounter)}. ${directionNote} ${riskReason(currentEncounter)}. Titik tengah CPA adalah prediksi, bukan kepastian tabrakan.`;
+    drawPrediction(currentEncounter);
+  }
+  $('risk-rows').querySelectorAll('tr[data-encounter-index]').forEach(row => {
+    const item = encounters[Number(row.dataset.encounterIndex)];
+    row.classList.toggle('selected-pair', !!item && `${item.a.id}:${item.b.id}` === selectedPair);
+  });
 }
 
 try {
+  pairMap = createShipMap('risk-map');
   dataset = await loadDataset();
   if (dataset) {
+    const ships = dataset.ships.slice().sort((a, b) => a.name.localeCompare(b.name));
+    const options = '<option value="">Pilih kapal…</option>' + ships
+      .map(ship => `<option value="${escapeHtml(ship.id)}">${escapeHtml(ship.name)} · ${escapeHtml(ship.id)}</option>`).join('');
+    $('pair-ship-a').innerHTML = options;
+    $('pair-ship-b').innerHTML = options;
+    if (ships.length) $('pair-ship-a').value = ships[0].id;
+    if (ships.length > 1) $('pair-ship-b').value = ships[1].id;
     $('risk-cpa').value = settings.cpa;
     $('risk-tcpa').value = settings.tcpa;
     render();
   } else {
     $('risk-rows').innerHTML = '<tr><td colspan="7" class="empty-state">Belum ada dataset. Impor CSV pada halaman Data AIS. Data contoh tidak digunakan otomatis.</td></tr>';
+    emptyPlotMessage = 'Unggah dataset AIS untuk memilih dua kapal dan menjalankan analisis.';
+    emptyPlotCategory = 'Belum ada dataset';
     drawPrediction(null);
   }
 } catch (error) {
   $('risk-rows').innerHTML = `<tr><td colspan="7" class="empty-state">Dataset gagal dibaca: ${escapeHtml(error.message)}</td></tr>`;
+  emptyPlotMessage = `Peta atau dataset gagal dimuat: ${error.message}`;
+  emptyPlotCategory = 'Gagal dimuat';
   drawPrediction(null);
   console.error('Gagal membaca data analisis:', error);
 }
+$('pair-ship-a').addEventListener('change', updateSelectedPair);
+$('pair-ship-b').addEventListener('change', updateSelectedPair);
 $('risk-cpa').addEventListener('input', () => {
   settings.cpa = Number($('risk-cpa').value);
   saveSettings(settings);
@@ -146,14 +237,16 @@ $('risk-rows').addEventListener('click', event => {
   const encounter = encounters[Number(row.dataset.encounterIndex)];
   if (!encounter) return;
   selectedPair = `${encounter.a.id}:${encounter.b.id}`;
-  drawPrediction(encounter);
+  $('pair-ship-a').value = encounter.a.id;
+  $('pair-ship-b').value = encounter.b.id;
+  updateSelectedPair();
 });
 $('risk-rows').addEventListener('keydown', event => {
   if (event.key === 'Enter' || event.key === ' ') event.target.closest('tr[data-encounter-index]')?.click();
 });
 window.addEventListener('resize', () => {
-  const selected = encounters.find(item => `${item.a.id}:${item.b.id}` === selectedPair);
-  drawPrediction(selected || null);
+  drawPrediction(currentEncounter, emptyPlotMessage, emptyPlotCategory);
+  pairMap?.resize();
 });
 $('export-analysis').addEventListener('click', () => {
   try {
