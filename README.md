@@ -13,10 +13,10 @@ Website ini merupakan alat bantu visualisasi dan pembelajaran, bukan sistem navi
 ## 3. Fitur Utama
 
 - **Dashboard:** ringkasan jumlah kapal, pasangan bahaya/waspada, waktu pengamatan, peta mini, dan ringkasan pasangan teratas.
-- **Pengelolaan AIS:** unggah CSV melalui pemilih file atau drag-and-drop, muat dataset simulasi secara eksplisit, unduh template, hitung data valid/tidak valid, dan lihat pratinjau hingga 100 baris.
+- **Pengelolaan AIS:** unggah CSV hingga 900 MB melalui pemilih file atau drag-and-drop, tandai sumber data sebagai AIS asli/rekaman atau simulasi/data buatan, muat dataset simulasi contoh secara eksplisit, unduh template, hitung data valid/tidak valid, dan lihat pratinjau hingga 100 baris. Pemrosesan file besar tetap bergantung pada memori dan kuota penyimpanan browser.
 - **Monitoring:** peta interaktif dengan penanda arah, popup informasi, pencarian nama/MMSI, jejak posisi, vektor prediksi, garis pasangan risiko, lapisan OpenSeaMap, heatmap persebaran, dan kontrol visibilitas lapisan.
 - **Playback:** geser atau putar posisi kapal pada rentang waktu yang tercatat di dataset.
-- **Analisis CPA/TCPA:** ambang CPA/TCPA yang konsisten antarhalaman, filter kategori bahaya/waspada, jarak, nilai CPA/TCPA, alasan klasifikasi, dan ekspor CSV.
+- **Analisis CPA/TCPA:** ambang CPA/TCPA yang konsisten antarhalaman, filter kategori bahaya/waspada/aman, diagram prediksi posisi CPA, jarak, nilai CPA/TCPA, alasan klasifikasi, dan ekspor CSV.
 - **Detail kapal:** riwayat koordinat pada peta, informasi AIS terbaru, grafik SOG jika terdapat lebih dari satu titik berkecepatan valid, serta pasangan risiko.
 - **Dokumentasi:** panduan penggunaan, format data, metode, klasifikasi, dan batasan.
 
@@ -28,7 +28,7 @@ Heatmap menunjukkan kepadatan relatif titik posisi pada dataset yang dimuat; hea
 - [Leaflet.js](https://leafletjs.com/) untuk peta dan [Leaflet.heat](https://github.com/Leaflet/Leaflet.heat) untuk heatmap.
 - [PapaParse](https://www.papaparse.com/) untuk parsing CSV.
 - IndexedDB untuk penyimpanan dataset lokal lintas halaman.
-- OpenStreetMap melalui tile CARTO, OpenSeaMap untuk seamark, serta Esri World Imagery sebagai layer satelit alternatif.
+- Tile jalan OpenStreetMap, OpenSeaMap untuk seamark, serta Esri World Imagery sebagai layer satelit alternatif.
 - Font DM Sans dan Space Grotesk melalui Google Fonts.
 
 Library, font, dan tile peta dimuat dari CDN; koneksi internet diperlukan untuk mengaksesnya. Dataset yang diimpor tetap disimpan lokal di browser.
@@ -96,7 +96,7 @@ Gunakan server lokal seperti Live Server karena JavaScript menggunakan ES module
 
 ## 8. Cara Menggunakan Sistem
 
-1. Buka **Data AIS**, lalu unggah file CSV atau muat simulasi menggunakan tombol yang tersedia. Simulasi tidak dimuat otomatis.
+1. Buka **Data AIS**, pilih jenis sumber lalu unggah file CSV atau muat simulasi menggunakan tombol yang tersedia. Simulasi tidak dimuat otomatis.
 2. Periksa jumlah baris valid/tidak valid, MMSI unik, rentang waktu dan koordinat, serta pratinjau.
 3. Buka **Monitoring Kapal** untuk mencari kapal, melihat popup, mengatur layer, atau menjalankan playback.
 4. Buka **Detail Kapal**, lalu pilih MMSI atau gunakan URL `pages/detail-kapal.html?mmsi=<MMSI>`.
@@ -115,11 +115,11 @@ CPA = |r + v × TCPA|
 
 Koordinat geografis diproyeksikan ke bidang lokal menggunakan 111.195 meter per derajat lintang dan faktor cosinus lintang rata-rata untuk bujur. Pasangan kapal hanya diperiksa dalam radius pencarian 30 NM. Jarak dan CPA ditampilkan dalam NM, TCPA pada tabel sebagai menit:detik.
 
-Klasifikasi yang diterapkan:
+Klasifikasi yang diterapkan untuk pasangan dalam radius pemeriksaan 30 NM:
 
 - **Bahaya:** CPA lebih kecil dari ambang CPA dan TCPA non-negatif tidak melebihi ambang TCPA.
 - **Waspada:** CPA kurang dari dua kali ambang CPA dan TCPA tidak melebihi 1,5 kali ambang TCPA; atau kapal sudah berada dalam ambang CPA tetapi proyeksi menunjukkan mereka saling menjauh.
-- **Di luar ambang:** tidak memenuhi kondisi di atas.
+- **Aman:** tidak memenuhi kondisi bahaya atau waspada di atas. Pasangan di luar radius pemeriksaan tidak ditampilkan.
 
 Ambang awal adalah CPA 0,5 NM dan TCPA 20 menit. Pengaturan ambang disimpan di localStorage dan digunakan bersama pada Dashboard, Monitoring, Analisis Risiko, serta Detail Kapal.
 
