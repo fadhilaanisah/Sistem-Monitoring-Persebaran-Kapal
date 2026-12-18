@@ -13,7 +13,7 @@ Website ini merupakan alat bantu visualisasi dan pembelajaran, bukan sistem navi
 ## 3. Fitur Utama
 
 - **Dashboard:** ringkasan jumlah kapal, pasangan bahaya/waspada, waktu pengamatan, peta mini, dan ringkasan pasangan teratas.
-- **Pengelolaan AIS:** unggah CSV hingga 900 MB melalui pemilih file atau drag-and-drop, tandai sumber data sebagai AIS asli/rekaman atau simulasi/data buatan, muat dataset simulasi contoh secara eksplisit, unduh template, hitung data valid/tidak valid, dan lihat pratinjau hingga 100 baris. Pemrosesan file besar tetap bergantung pada memori dan kuota penyimpanan browser.
+- **Pengelolaan AIS:** unggah CSV hingga 900 MB melalui pemilih file atau drag-and-drop, tandai sumber data sebagai AIS asli/rekaman atau simulasi/data buatan, muat dataset simulasi contoh secara eksplisit, unduh template, hitung data valid/tidak valid, proses seluruh baris valid untuk monitoring/analisis, dan lihat pratinjau hingga 750 baris. Pemrosesan file besar tetap bergantung pada memori dan kuota penyimpanan browser.
 - **Monitoring:** peta interaktif dengan penanda arah, popup informasi, pencarian nama/MMSI, jejak posisi, vektor prediksi, garis pasangan risiko, lapisan OpenSeaMap, heatmap persebaran, dan kontrol visibilitas lapisan.
 - **Playback:** geser atau putar posisi kapal pada rentang waktu yang tercatat di dataset.
 - **Analisis CPA/TCPA:** ambang CPA/TCPA yang konsisten antarhalaman, filter kategori bahaya/waspada/aman, diagram prediksi posisi CPA, jarak, nilai CPA/TCPA, alasan klasifikasi, dan ekspor CSV.
