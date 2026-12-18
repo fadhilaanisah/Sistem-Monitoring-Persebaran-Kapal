@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data AIS | AIS Maritime Monitoring</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/dashboard.css"><link rel="stylesheet" href="../css/responsive.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js" defer></script><script type="module" src="../js/ais-data.js"></script>
+</head>
+<body data-page="data">
+  <aside id="sidebar" class="sidebar"></aside>
+  <main class="main-content">
+    <header class="topbar"><div><p class="eyebrow">PENGELOLAAN DATA</p><h1>Data AIS</h1></div><span id="dataset-badge" class="dataset-pill">Dataset belum dimuat</span></header>
+    <section class="panel upload-panel"><div class="panel-heading"><div><p class="eyebrow">IMPOR DATA</p><h2>Unggah dataset AIS</h2></div><button id="clear-dataset" class="button button-danger-outline">Hapus dataset</button></div>
+      <label class="source-select">Jenis sumber dataset<select id="source-type"><option value="">Pilih sumber data…</option><option value="ais">AIS asli / rekaman</option><option value="simulation">Simulasi / data buatan</option></select></label>
+      <label id="drop-zone" class="drop-zone"><input type="file" id="csv-file" accept=".csv,.txt,text/csv" hidden><span class="upload-icon">↑</span><strong>Seret CSV ke sini atau <u>pilih file</u></strong><small>Kolom wajib: MMSI, LAT, LON. Batas ukuran file 25 MB.</small></label>
+      <div class="button-row"><button id="load-demo" class="button button-secondary">Muat data simulasi</button><a class="button button-secondary" href="../data/contoh_ais.csv" download>Unduh template CSV</a></div><p id="data-message" class="inline-message" role="status">Data tersimpan di browser ini tersedia lintas halaman.</p>
+    </section>
+    <section class="metric-grid data-metrics"><article class="metric-card"><span class="metric-label">Baris terbaca</span><strong id="row-count">0</strong></article><article class="metric-card"><span class="metric-label">Kapal / MMSI unik</span><strong id="unique-count">0</strong></article><article class="metric-card"><span class="metric-label">Baris valid</span><strong id="valid-count">0</strong></article><article class="metric-card metric-danger"><span class="metric-label">Baris tidak valid</span><strong id="invalid-count">0</strong></article></section>
+    <section class="panel"><div class="panel-heading"><div><p class="eyebrow">RINGKASAN DATASET</p><h2 id="dataset-filename">Belum ada dataset aktif</h2></div><span id="source-badge" class="source-badge">—</span></div><div class="info-grid"><div><span>Rentang waktu</span><b id="time-summary">—</b></div><div><span>Rentang lintang</span><b id="lat-summary">—</b></div><div><span>Rentang bujur</span><b id="lon-summary">—</b></div><div><span>Terakhir diperbarui</span><b id="updated-summary">—</b></div></div></section>
+    <section class="panel table-panel"><div class="panel-heading"><div><p class="eyebrow">PRATINJAU</p><h2>Baris AIS terpilih</h2></div><span id="preview-count" class="muted">0 baris ditampilkan</span></div><div class="table-scroll"><table><thead id="preview-head"></thead><tbody id="preview-body"><tr><td class="empty-state">Unggah CSV atau muat simulasi untuk melihat data.</td></tr></tbody></table></div></section>
+  </main>
+</body>
+</html>

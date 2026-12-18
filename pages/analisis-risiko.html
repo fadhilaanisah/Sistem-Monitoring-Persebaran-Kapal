@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Analisis Risiko | AIS Maritime Monitoring</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/dashboard.css"><link rel="stylesheet" href="../css/responsive.css"><link rel="stylesheet" href="../css/map.css"><script type="module" src="../js/risk.js"></script>
+</head>
+<body data-page="risk">
+  <aside id="sidebar" class="sidebar"></aside><main class="main-content">
+    <header class="topbar"><div><p class="eyebrow">CPA / TCPA</p><h1>Analisis risiko</h1></div><button id="export-analysis" class="button button-primary">Ekspor CSV <span>↓</span></button></header>
+    <section class="panel risk-settings"><div><p class="eyebrow">PARAMETER ANALISIS</p><h2>Tetapkan ambang risiko</h2><p class="muted">Perubahan parameter diterapkan pada dataset aktif, sama dengan halaman monitoring.</p></div><label>Batas CPA <b><span id="risk-cpa-label">0.5</span> NM</b><input id="risk-cpa" type="range" min="0.1" max="3" step="0.1" value="0.5"></label><label>Batas TCPA <b><span id="risk-tcpa-label">20</span> menit</b><input id="risk-tcpa" type="range" min="5" max="60" step="1" value="20"></label></section>
+    <section class="metric-grid"><article class="metric-card"><span class="metric-label">Pasangan dianalisis</span><strong id="pair-total">0</strong><small id="risk-data-name">Belum ada dataset aktif</small></article><article class="metric-card metric-danger"><span class="metric-label">Bahaya</span><strong id="risk-danger-count">0</strong><small>CPA dan TCPA di bawah batas</small></article><article class="metric-card metric-warning"><span class="metric-label">Waspada</span><strong id="risk-warning-count">0</strong><small>Perlu pemeriksaan operator</small></article><article class="metric-card"><span class="metric-label">Aman / di luar ambang</span><strong id="risk-safe-count">0</strong><small>Kapal dengan vektor valid</small></article></section>
+    <section class="panel risk-visualization"><div class="panel-heading"><div><p class="eyebrow">PREDIKSI POSISI</p><h2>Pendekatan terdekat kapal</h2></div><span id="plot-category" class="dataset-pill">Pilih pasangan</span></div><canvas id="risk-plot" height="230" aria-label="Diagram lintasan dan posisi prediksi kapal"></canvas><div class="plot-legend"><span><i class="plot-key plot-key-a"></i>Kapal A · posisi → prediksi</span><span><i class="plot-key plot-key-b"></i>Kapal B · posisi → prediksi</span></div><p id="plot-caption" class="muted">Pilih pasangan pada tabel untuk melihat proyeksi CPA/TCPA.</p></section>
+    <section class="panel table-panel"><div class="panel-heading"><div><p class="eyebrow">HASIL PERHITUNGAN</p><h2>Pasangan kapal dalam radius pemeriksaan</h2></div><label class="filter-label">Tampilkan <select id="risk-filter"><option value="all">Semua kategori</option><option value="danger">Bahaya</option><option value="warn">Waspada</option><option value="safe">Aman</option></select></label></div><div class="table-scroll"><table><thead><tr><th>Kategori</th><th>Kapal A / MMSI</th><th>Kapal B / MMSI</th><th>Jarak saat ini</th><th>CPA</th><th>TCPA</th><th>Alasan</th></tr></thead><tbody id="risk-rows"><tr><td colspan="7" class="empty-state">Belum ada dataset. Impor CSV untuk menjalankan analisis.</td></tr></tbody></table></div></section>
+    <p class="notice"><b>Catatan:</b> CPA/TCPA merupakan prediksi berdasarkan posisi dan vektor gerak terbaru. Hasil ini bukan kepastian terjadinya tabrakan.</p>
+  </main>
+</body>
+</html>

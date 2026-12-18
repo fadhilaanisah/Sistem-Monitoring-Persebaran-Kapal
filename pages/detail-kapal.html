@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Detail Kapal | AIS Maritime Monitoring</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/map.css"><link rel="stylesheet" href="../css/responsive.css"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" defer></script><script type="module" src="../js/ship-detail.js"></script>
+</head>
+<body data-page="detail">
+  <aside id="sidebar" class="sidebar"></aside><main class="main-content">
+    <header class="topbar"><div><p class="eyebrow">INFORMASI KAPAL</p><h1>Detail kapal</h1></div><label class="select-ship"><span>Pilih MMSI</span><select id="ship-select"><option value="">Pilih kapal…</option></select></label></header>
+    <section class="detail-heading panel"><div><p class="eyebrow">KAPAL TERPILIH</p><h2 id="detail-name">Pilih kapal untuk melihat detail</h2><p id="detail-mmsi" class="muted">MMSI —</p></div><a id="open-monitoring" class="button button-secondary" href="monitoring.html">Lihat di monitoring ↗</a></section>
+    <section class="metric-grid detail-metrics"><article class="metric-card"><span class="metric-label">Posisi terakhir</span><strong id="detail-position" class="metric-text">—</strong><small id="detail-time">Waktu pengamatan —</small></article><article class="metric-card"><span class="metric-label">SOG</span><strong id="detail-sog">—</strong><small>knots</small></article><article class="metric-card"><span class="metric-label">COG / Heading</span><strong id="detail-course" class="metric-text">—</strong><small id="detail-type">Tipe kapal —</small></article><article class="metric-card"><span class="metric-label">Riwayat posisi</span><strong id="detail-points">0</strong><small>titik tercatat</small></article></section>
+    <section class="detail-grid"><article class="panel"><div class="panel-heading"><div><p class="eyebrow">RIWAYAT PERGERAKAN</p><h2>Jejak kapal</h2></div></div><div id="detail-map" class="detail-map"></div></article><article class="panel"><div class="panel-heading"><div><p class="eyebrow">RIWAYAT SOG</p><h2>Perubahan kecepatan</h2></div></div><canvas id="speed-chart" height="210" aria-label="Grafik perubahan kecepatan" hidden></canvas><div id="speed-empty" class="empty-state">Data SOG belum cukup untuk grafik.</div></article></section>
+    <section class="panel table-panel"><div class="panel-heading"><div><p class="eyebrow">POTENSI KONFLIK</p><h2>Pasangan risiko kapal ini</h2></div></div><div class="table-scroll"><table><thead><tr><th>Kapal lain</th><th>Kategori</th><th>Jarak</th><th>CPA</th><th>TCPA</th></tr></thead><tbody id="ship-risks"><tr><td colspan="5" class="empty-state">Pilih kapal untuk melihat pasangan.</td></tr></tbody></table></div></section>
+  </main>
+</body>
+</html>

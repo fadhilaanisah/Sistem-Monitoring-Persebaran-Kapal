@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monitoring Kapal | AIS Maritime Monitoring</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/map.css"><link rel="stylesheet" href="../css/responsive.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js" defer></script>
+  <script type="module" src="../js/monitoring.js"></script>
+</head>
+<body data-page="monitoring">
+  <aside id="sidebar" class="sidebar"></aside>
+  <main class="main-content map-page">
+    <header class="topbar"><div><p class="eyebrow">VISUALISASI GEOGRAFIS</p><h1>Monitoring kapal</h1></div><div class="topbar-actions"><span id="map-dataset" class="dataset-pill">Memuat dataset…</span><a class="button button-secondary" href="data-ais.html">Ganti dataset</a></div></header>
+    <section class="map-toolbar panel"><label class="search-wrap"><span aria-hidden="true">⌕</span><input id="ship-search" type="search" placeholder="Cari nama kapal atau MMSI" aria-label="Cari kapal"><button id="search-ship" class="button button-primary">Cari</button></label><div class="map-settings"><label>Batas CPA <b><span id="cpa-label">0.5</span> NM</b><input id="cpa-input" type="range" min="0.1" max="3" step="0.1" value="0.5"></label><label>Batas TCPA <b><span id="tcpa-label">20</span> menit</b><input id="tcpa-input" type="range" min="5" max="60" step="1" value="20"></label><button id="fit-ships" class="button button-secondary">Zoom semua kapal</button></div></section>
+    <section class="map-layout"><div id="ship-map" class="large-map" aria-label="Peta posisi kapal"></div><aside class="map-side panel"><div class="panel-heading"><div><p class="eyebrow">DATASET AKTIF</p><h2 id="map-title">Belum ada data</h2></div></div><div class="map-stat-row"><span>Kapal</span><strong id="map-ship-count">0</strong></div><div class="map-stat-row"><span>Pasangan berisiko</span><strong id="map-risk-count">0</strong></div><div class="map-legend"><h3>Legenda peta</h3><p><i class="legend-ship"></i> Kapal bergerak</p><p><i class="legend-dot"></i> Posisi kapal</p><p><i class="legend-line danger-line"></i> Bahaya</p><p><i class="legend-line warning-line"></i> Waspada</p><p><i class="legend-dash"></i> Jejak / vektor prediksi</p></div><div class="layer-toggles"><h3>Lapisan peta</h3><label><input type="checkbox" id="toggle-tracks" checked> Jejak pergerakan</label><label><input type="checkbox" id="toggle-vectors" checked> Vektor prediksi</label><label><input type="checkbox" id="toggle-risks" checked> Garis pasangan berisiko</label><label><input type="checkbox" id="toggle-heat"> Heatmap persebaran</label></div><div class="playback-control"><h3>Playback posisi</h3><input id="playback-range" type="range" min="0" max="0" value="0" aria-label="Waktu playback"><div class="playback-actions"><button id="playback-toggle" class="button button-secondary">Putar jejak</button><span id="playback-time">—</span></div></div><p id="map-message" class="inline-message">Unggah dataset pada halaman Data AIS untuk menampilkan kapal.</p></aside></section>
+  </main>
+</body>
+</html>
