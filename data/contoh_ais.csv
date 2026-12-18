@@ -1,1 +1,2 @@
-
+MMSI,BaseDateTime,LAT,LON,SOG,COG,Heading,VesselName,VesselType
+525000001,2026-12-18T03:00:00Z,-7.1500,112.7500,8.5,90,90,Contoh Kapal,Cargo
