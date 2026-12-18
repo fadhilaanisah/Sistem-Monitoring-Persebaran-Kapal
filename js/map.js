@@ -21,10 +21,11 @@ export function createShipMap(element, compact = false) {
   const tracks = window.L.layerGroup().addTo(map);
   const vectors = window.L.layerGroup().addTo(map);
   const riskLines = window.L.layerGroup().addTo(map);
+  const pairProjection = window.L.layerGroup().addTo(map);
   const markers = window.L.layerGroup().addTo(map);
   const heat = window.L.heatLayer ? window.L.heatLayer([], { radius: 24, blur: 20, maxZoom: 12 }) : null;
   const markerById = new Map();
-  const layers = { tracks, vectors, risks: riskLines, markers, heat };
+  const layers = { tracks, vectors, risks: riskLines, projection: pairProjection, markers, heat };
   let ships = [];
 
   function markerIcon(ship) {
@@ -38,12 +39,12 @@ export function createShipMap(element, compact = false) {
 
   function popupContent(ship, encounters) {
     const count = encounters.filter(encounter => encounter.a.id === ship.id || encounter.b.id === ship.id).length;
-    return `<div class="ship-popup"><b>${escapeHtml(ship.name)}</b><br>MMSI ${escapeHtml(ship.id)}${ship.type ? `<br>Tipe ${escapeHtml(ship.type)}` : ''}<br>Posisi ${ship.lat.toFixed(5)}, ${ship.lon.toFixed(5)}<br>SOG ${ship.sog ?? '—'} kn · COG ${ship.course === null ? '—' : `${Math.round(ship.course)}°`}${ship.velocity ? '' : '<br><i>Vektor gerak tidak tersedia</i>'}<br>Pasangan berisiko: ${count}<br><a href="detail-kapal.html?mmsi=${encodeURIComponent(ship.id)}">Buka detail kapal →</a></div>`;
+    return `<div class="ship-popup"><b>${escapeHtml(ship.name)}</b><br>MMSI ${escapeHtml(ship.id)}${ship.type ? `<br>Tipe ${escapeHtml(ship.type)}` : ''}<br>Posisi ${ship.lat.toFixed(5)}, ${ship.lon.toFixed(5)}<br>SOG ${ship.sog ?? '—'} kn · COG ${ship.course === null ? '—' : `${Math.round(ship.course)}°`}${ship.velocity ? '' : '<br><i>Vektor gerak tidak tersedia</i>'}<br>Pasangan berisiko: ${count}<br><a class="ship-detail-link" href="detail-kapal.html?mmsi=${encodeURIComponent(ship.id)}">Lihat detail kapal →</a></div>`;
   }
 
   function render(datasetShips, encounters, options = {}) {
     ships = datasetShips;
-    [tracks, vectors, riskLines, markers].forEach(layer => layer.clearLayers());
+    [tracks, vectors, riskLines, pairProjection, markers].forEach(layer => layer.clearLayers());
     markerById.clear();
     if (heat) heat.setLatLngs(ships.map(ship => [ship.lat, ship.lon, 0.65]));
     const risky = new Set();
@@ -71,6 +72,52 @@ export function createShipMap(element, compact = false) {
       markerById.set(ship.id, marker);
     });
     if (ships.length && options.fit) fitShips();
+  }
+
+  function showEncounterProjection(encounter, fallbackSeconds = 1200) {
+    pairProjection.clearLayers();
+    if (!encounter) return;
+    const { a, b } = encounter;
+    const cpaSeconds = encounter.rawTcpa < 0 ? 0 : encounter.tcpa;
+    const routeSeconds = cpaSeconds > 0 ? cpaSeconds : fallbackSeconds;
+    const routeA = projectedPosition(a, routeSeconds);
+    const routeB = projectedPosition(b, routeSeconds);
+    const cpaA = projectedPosition(a, cpaSeconds);
+    const cpaB = projectedPosition(b, cpaSeconds);
+    const midpoint = [(cpaA[0] + cpaB[0]) / 2, (cpaA[1] + cpaB[1]) / 2];
+    const routeColorA = '#55d5bd';
+    const routeColorB = '#8bbde0';
+
+    [[a, routeA, cpaA, routeColorA, 'Kapal A'], [b, routeB, cpaB, routeColorB, 'Kapal B']].forEach(([ship, routeEnd, cpaPosition, color, label]) => {
+      window.L.polyline([[ship.lat, ship.lon], routeEnd], {
+        color, weight: 3, opacity: 0.9, dashArray: '8 6'
+      }).addTo(pairProjection);
+      window.L.circleMarker(routeEnd, {
+        radius: 5, color: '#ffffff', weight: 2, fillColor: color, fillOpacity: 1
+      }).bindTooltip(`${label} · proyeksi`, { direction: 'top' }).addTo(pairProjection);
+      window.L.circleMarker(cpaPosition, {
+        radius: 6, color: '#ffffff', weight: 2, fillColor: color, fillOpacity: 1
+      }).bindTooltip(`${label} · posisi pada CPA`, { direction: 'bottom' }).addTo(pairProjection);
+    });
+
+    window.L.polyline([cpaA, cpaB], {
+      color: '#f2bb59', weight: 2, opacity: 0.95, dashArray: '4 5'
+    }).bindTooltip(`Jarak CPA ${metersToNm(encounter.cpa).toFixed(2)} NM`).addTo(pairProjection);
+    window.L.marker(midpoint, {
+      icon: window.L.divIcon({
+        className: 'cpa-midpoint-icon',
+        html: '<span>TITIK CPA</span>',
+        iconSize: [74, 26],
+        iconAnchor: [37, 13]
+      }),
+      interactive: true
+    }).bindTooltip('Titik tengah antara posisi kapal pada CPA (prediksi)', {
+      permanent: true, direction: 'top', offset: [0, -12]
+    }).addTo(pairProjection);
+
+    map.fitBounds([
+      [a.lat, a.lon], [b.lat, b.lon], routeA, routeB, cpaA, cpaB, midpoint
+    ], { padding: [45, 45], maxZoom: 13 });
   }
 
   function fitShips() {
@@ -109,5 +156,5 @@ export function createShipMap(element, compact = false) {
     if (!visible && map.hasLayer(layer)) map.removeLayer(layer);
   }
   if (compact) setTimeout(() => map.invalidateSize(), 150);
-  return { map, render, fitShips, updatePlayback, locate, resize, setLayerVisibility, metersToNm };
+  return { map, render, fitShips, updatePlayback, locate, resize, setLayerVisibility, showEncounterProjection, metersToNm };
 }
