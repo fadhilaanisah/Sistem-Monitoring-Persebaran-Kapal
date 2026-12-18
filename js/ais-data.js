@@ -3,7 +3,7 @@ import { deleteDataset, loadDataset, saveDataset } from './store.js';
 
 const $ = id => document.getElementById(id);
 const KNOT_TO_MPS = 0.514444;
-const MAX_FILE_SIZE = 500 * 1024 * 1024;
+const MAX_FILE_SIZE = 900 * 1024 * 1024;
 const ALIASES = {
   mmsi: ['mmsi'], lat: ['lat', 'latitude'], lon: ['lon', 'lng', 'long', 'longitude'],
   sog: ['sog', 'speedoverground', 'speed', 'speedknots'], cog: ['cog', 'courseoverground', 'course'],
@@ -199,7 +199,7 @@ async function parseFile(file) {
     return;
   }
   if (file.size > MAX_FILE_SIZE) {
-    message('Ukuran file melebihi batas 500 MB.', 'error');
+    message('Ukuran file melebihi batas 900 MB.', 'error');
     return;
   }
   if (!window.Papa) {
