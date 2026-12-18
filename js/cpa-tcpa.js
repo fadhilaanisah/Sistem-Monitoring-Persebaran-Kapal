@@ -2,9 +2,27 @@ const METERS_PER_DEGREE = 111195;
 const METERS_PER_NM = 1852;
 const RANK = { safe: 0, warn: 1, danger: 2 };
 
-export function analyzeEncounters(ships, settings, includeSafe = false) {
+export function analyzePair(a, b, settings) {
+  if (!a?.velocity || !b?.velocity) return null;
+  const meanLat = (a.lat + b.lat) / 2 * Math.PI / 180;
+  const dx = (b.lon - a.lon) * Math.cos(meanLat) * METERS_PER_DEGREE;
+  const dy = (b.lat - a.lat) * METERS_PER_DEGREE;
+  const distance = Math.hypot(dx, dy);
+  const vx = b.velocity[0] - a.velocity[0];
+  const vy = b.velocity[1] - a.velocity[1];
+  const speedSquared = vx * vx + vy * vy;
+  const rawTcpa = speedSquared < 1e-9 ? -1 : -(dx * vx + dy * vy) / speedSquared;
+  const tcpa = Math.max(rawTcpa, 0);
+  const cpa = tcpa > 0 ? Math.hypot(dx + vx * tcpa, dy + vy * tcpa) : distance;
   const cpaLimit = settings.cpa * METERS_PER_NM;
   const tcpaLimit = settings.tcpa * 60;
+  let level = 'safe';
+  if (cpa < cpaLimit && tcpa <= tcpaLimit) level = rawTcpa < 0 ? 'warn' : 'danger';
+  else if (rawTcpa >= 0 && cpa < cpaLimit * 2 && tcpa <= tcpaLimit * 1.5) level = 'warn';
+  return { a, b, distance, cpa, tcpa, rawTcpa, level };
+}
+
+export function analyzeEncounters(ships, settings, includeSafe = false) {
   const neighborhood = 30 * METERS_PER_NM;
   const moving = ships.filter(ship => ship.velocity);
   const encounters = [];
@@ -18,19 +36,11 @@ export function analyzeEncounters(ships, settings, includeSafe = false) {
       const meanLat = (a.lat + b.lat) / 2 * Math.PI / 180;
       const dx = (b.lon - a.lon) * Math.cos(meanLat) * METERS_PER_DEGREE;
       const dy = (b.lat - a.lat) * METERS_PER_DEGREE;
-      const distance = Math.hypot(dx, dy);
-      if (distance > neighborhood) continue;
-      const vx = b.velocity[0] - a.velocity[0];
-      const vy = b.velocity[1] - a.velocity[1];
-      const speedSquared = vx * vx + vy * vy;
-      const rawTcpa = speedSquared < 1e-9 ? -1 : -(dx * vx + dy * vy) / speedSquared;
-      const tcpa = Math.max(rawTcpa, 0);
-      const cpa = tcpa > 0 ? Math.hypot(dx + vx * tcpa, dy + vy * tcpa) : distance;
-      let level = 'safe';
-      if (cpa < cpaLimit && tcpa <= tcpaLimit) level = rawTcpa < 0 ? 'warn' : 'danger';
-      else if (rawTcpa >= 0 && cpa < cpaLimit * 2 && tcpa <= tcpaLimit * 1.5) level = 'warn';
+      if (Math.hypot(dx, dy) > neighborhood) continue;
+      const encounter = analyzePair(a, b, settings);
+      if (!encounter) continue;
+      const { level } = encounter;
       if (level === 'safe' && !includeSafe) continue;
-      const encounter = { a, b, distance, cpa, tcpa, rawTcpa, level };
       encounters.push(encounter);
       if (level !== 'safe') {
         if (RANK[level] > RANK[a.level]) a.level = level;
