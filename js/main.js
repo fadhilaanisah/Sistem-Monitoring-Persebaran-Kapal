@@ -5,7 +5,6 @@ const MENU = [
   { id: 'monitoring', label: 'Monitoring Kapal', icon: '⌖', href: 'pages/monitoring.html' },
   { id: 'data', label: 'Data AIS', icon: '▤', href: 'pages/data-ais.html' },
   { id: 'risk', label: 'Analisis Risiko', icon: '◉', href: 'pages/analisis-risiko.html' },
-  { id: 'detail', label: 'Detail Kapal', icon: '船', href: 'pages/detail-kapal.html' },
   { id: 'docs', label: 'Dokumentasi', icon: '▧', href: 'pages/dokumentasi.html' }
 ];
 
