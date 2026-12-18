@@ -16,7 +16,7 @@ Website ini merupakan alat bantu visualisasi dan pembelajaran, bukan sistem navi
 - **Pengelolaan AIS:** unggah CSV hingga 900 MB melalui pemilih file atau drag-and-drop, tandai sumber data sebagai AIS asli/rekaman atau simulasi/data buatan, muat dataset simulasi contoh secara eksplisit, unduh template, hitung data valid/tidak valid, proses seluruh baris valid untuk monitoring/analisis, dan lihat pratinjau hingga 750 baris. Pemrosesan file besar tetap bergantung pada memori dan kuota penyimpanan browser.
 - **Monitoring:** peta interaktif dengan penanda arah, popup informasi, pencarian nama/MMSI, jejak posisi, vektor prediksi, garis pasangan risiko, lapisan OpenSeaMap, heatmap persebaran, dan kontrol visibilitas lapisan.
 - **Playback:** geser atau putar posisi kapal pada rentang waktu yang tercatat di dataset.
-- **Analisis CPA/TCPA:** ambang CPA/TCPA yang konsisten antarhalaman, filter kategori bahaya/waspada/aman, diagram prediksi posisi CPA, jarak, nilai CPA/TCPA, alasan klasifikasi, dan ekspor CSV.
+- **Analisis CPA/TCPA:** pilih dua kapal dari dataset untuk menghitung jarak, CPA, TCPA, dan kategori; peta menampilkan jalur proyeksi serta titik tengah posisi CPA. Tabel merangkum pasangan dalam radius pemeriksaan 30 NM, dengan filter kategori, alasan klasifikasi, dan ekspor CSV.
 - **Detail kapal:** riwayat koordinat pada peta, informasi AIS terbaru, grafik SOG jika terdapat lebih dari satu titik berkecepatan valid, serta pasangan risiko.
 - **Dokumentasi:** panduan penggunaan, format data, metode, klasifikasi, dan batasan.
 
@@ -100,7 +100,8 @@ Gunakan server lokal seperti Live Server karena JavaScript menggunakan ES module
 2. Periksa jumlah baris valid/tidak valid, MMSI unik, rentang waktu dan koordinat, serta pratinjau.
 3. Buka **Monitoring Kapal** untuk mencari kapal, melihat popup, mengatur layer, atau menjalankan playback.
 4. Buka **Detail Kapal**, lalu pilih MMSI atau gunakan URL `pages/detail-kapal.html?mmsi=<MMSI>`.
-5. Pada **Analisis Risiko**, atur batas CPA/TCPA, filter kategori, baca alasan hasil, lalu ekspor CSV.
+4. Klik penanda kapal di peta Monitoring, lalu pilih **Lihat detail kapal** pada popup untuk membuka riwayat dan informasi lengkapnya.
+5. Pada **Analisis Risiko**, pilih Kapal A dan Kapal B. Peta menampilkan jalur proyeksi keduanya dan titik tengah CPA; kategori bahaya/waspada/aman serta nilai CPA/TCPA langsung diperbarui. Atur batas, tinjau tabel, lalu ekspor CSV bila diperlukan.
 6. Mengunggah dataset baru menggantikan dataset aktif. Gunakan **Hapus dataset** untuk menghapus data tersimpan di browser.
 
 ## 9. Metode CPA/TCPA
@@ -115,11 +116,11 @@ CPA = |r + v × TCPA|
 
 Koordinat geografis diproyeksikan ke bidang lokal menggunakan 111.195 meter per derajat lintang dan faktor cosinus lintang rata-rata untuk bujur. Pasangan kapal hanya diperiksa dalam radius pencarian 30 NM. Jarak dan CPA ditampilkan dalam NM, TCPA pada tabel sebagai menit:detik.
 
-Klasifikasi yang diterapkan untuk pasangan dalam radius pemeriksaan 30 NM:
+Klasifikasi yang diterapkan:
 
 - **Bahaya:** CPA lebih kecil dari ambang CPA dan TCPA non-negatif tidak melebihi ambang TCPA.
 - **Waspada:** CPA kurang dari dua kali ambang CPA dan TCPA tidak melebihi 1,5 kali ambang TCPA; atau kapal sudah berada dalam ambang CPA tetapi proyeksi menunjukkan mereka saling menjauh.
-- **Aman:** tidak memenuhi kondisi bahaya atau waspada di atas. Pasangan di luar radius pemeriksaan tidak ditampilkan.
+- **Aman:** tidak memenuhi kondisi bahaya atau waspada di atas. Tabel ringkasan hanya memuat pasangan dalam radius pemeriksaan 30 NM, sedangkan pemilih pasangan memungkinkan pemeriksaan dua kapal pilihan tanpa batas radius tabel.
 
 Ambang awal adalah CPA 0,5 NM dan TCPA 20 menit. Pengaturan ambang disimpan di localStorage dan digunakan bersama pada Dashboard, Monitoring, Analisis Risiko, serta Detail Kapal.
 
